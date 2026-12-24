@@ -7,6 +7,7 @@ import com.palancawilson.geskitinfo_backend.dto.UtilizadorResponse;
 import com.palancawilson.geskitinfo_backend.exception.ApiException;
 import com.palancawilson.geskitinfo_backend.repository.SessaoTokenRepository;
 import com.palancawilson.geskitinfo_backend.repository.UtilizadorRepository;
+import com.palancawilson.geskitinfo_backend.validation.ValidacaoCredenciais;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -43,11 +44,8 @@ public class PerfilService {
         if (!passwordEncoder.matches(req.palavraPasseAtual(), u.getPalavraPasseHash())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "E_AUTH", "Palavra-passe atual incorreta");
         }
-        String nova = req.novaPalavraPasse();
-        if (nova == null || nova.trim().length() < 4) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "E_VALIDACAO", "Mínimo de 4 caracteres");
-        }
-        u.setPalavraPasseHash(passwordEncoder.encode(nova.trim()));
+        String nova = ValidacaoCredenciais.validarSenhaForte(req.novaPalavraPasse());
+        u.setPalavraPasseHash(passwordEncoder.encode(nova));
         utilizadorRepository.save(u);
         sessaoTokenRepository.findByUtilizadorAndRevogadoFalse(u).forEach(s -> {
             s.setRevogado(true);

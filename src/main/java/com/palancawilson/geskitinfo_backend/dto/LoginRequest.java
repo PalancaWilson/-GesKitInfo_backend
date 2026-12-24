@@ -1,10 +1,13 @@
 package com.palancawilson.geskitinfo_backend.dto;
 
-import jakarta.validation.constraints.Email;
+import com.palancawilson.geskitinfo_backend.validation.ValidacaoCredenciais;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 /** Pedido de login (F2 LOGIN_REQ). */
 public record LoginRequest(
-        @Email(message = "email inválido") @NotBlank(message = "email é obrigatório") String email,
-        @NotBlank(message = "palavraPasse é obrigatória") String palavraPasse
+        @NotBlank(message = "Email é obrigatório")
+        @Pattern(regexp = ValidacaoCredenciais.REGEX_EMAIL, flags = Pattern.Flag.CASE_INSENSITIVE,
+                message = ValidacaoCredenciais.MENSAGEM_EMAIL) String email,
+        @NotBlank(message = "Palavra-passe é obrigatória") String palavraPasse
 ) {}

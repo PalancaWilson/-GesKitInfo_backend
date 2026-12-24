@@ -10,6 +10,7 @@ import com.palancawilson.geskitinfo_backend.exception.ApiException;
 import com.palancawilson.geskitinfo_backend.repository.SessaoTokenRepository;
 import com.palancawilson.geskitinfo_backend.repository.UtilizadorRepository;
 import com.palancawilson.geskitinfo_backend.security.JwtService;
+import com.palancawilson.geskitinfo_backend.validation.ValidacaoCredenciais;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,15 +38,17 @@ public class AuthService {
     /** F1: regista utilizador (hash da senha). Não cria sessão. */
     @Transactional
     public RegisterResponse registar(RegisterRequest req) {
-        if (utilizadorRepository.existsByEmailIgnoreCase(req.email())) {
+        String email = ValidacaoCredenciais.validarEmail(req.email());
+        String senha = ValidacaoCredenciais.validarSenhaForte(req.palavraPasse());
+        if (utilizadorRepository.existsByEmailIgnoreCase(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "E_DUPLICADO", "Email já registado");
         }
         Utilizador u = new Utilizador();
         u.setNome(req.nome().trim());
-        u.setEmail(req.email().trim().toLowerCase());
+        u.setEmail(email);
         u.setDepartamento(req.departamento().trim());
         u.setPapel(Utilizador.Papel.SOLICITANTE);
-        u.setPalavraPasseHash(passwordEncoder.encode(req.palavraPasse()));
+        u.setPalavraPasseHash(passwordEncoder.encode(senha));
         u.setAtivo(true);
         u = utilizadorRepository.save(u);
         return new RegisterResponse(u.getId(), u.getNome(), u.getEmail(), u.getDepartamento(), u.getPapel().name());
@@ -54,7 +57,8 @@ public class AuthService {
     /** F2: autentica e cria sessão/token com expiração. */
     @Transactional
     public AuthResponse login(LoginRequest req) {
-        Utilizador u = utilizadorRepository.findByEmailIgnoreCase(req.email().trim())
+        String email = ValidacaoCredenciais.validarEmail(req.email());
+        Utilizador u = utilizadorRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "E_AUTH", "Credenciais inválidas"));
         // Não revelar se o email existe: mesma mensagem para email/senha inválidos.
         if (!u.isAtivo() || !passwordEncoder.matches(req.palavraPasse(), u.getPalavraPasseHash())) {
