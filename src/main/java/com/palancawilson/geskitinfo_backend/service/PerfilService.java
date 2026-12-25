@@ -33,8 +33,16 @@ public class PerfilService {
     @Transactional
     public UtilizadorResponse atualizarPerfil(PerfilUpdateRequest req) {
         Utilizador u = utilizadorAutenticado();
-        u.setNome(req.nome().trim());
-        u.setDepartamento(req.departamento().trim());
+        String nome = req.nome() == null ? "" : req.nome().trim();
+        String departamento = req.departamento() == null ? "" : req.departamento().trim();
+        if (nome.length() < 2 || nome.length() > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "E_VALIDACAO", "Nome deve ter entre 2 e 100 caracteres");
+        }
+        if (departamento.length() < 2 || departamento.length() > 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "E_VALIDACAO", "Departamento deve ter entre 2 e 100 caracteres");
+        }
+        u.setNome(nome);
+        u.setDepartamento(departamento);
         return UtilizadorResponse.of(utilizadorRepository.save(u));
     }
 

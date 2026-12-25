@@ -2,11 +2,13 @@ package com.palancawilson.geskitinfo_backend.controller;
 
 import com.palancawilson.geskitinfo_backend.domain.Notificacao;
 import com.palancawilson.geskitinfo_backend.domain.Utilizador;
-import com.palancawilson.geskitinfo_backend.exception.ApiException;
 import com.palancawilson.geskitinfo_backend.dto.ChegadaRequest;
+import com.palancawilson.geskitinfo_backend.dto.NotificacaoRequest;
+import com.palancawilson.geskitinfo_backend.exception.ApiException;
 import com.palancawilson.geskitinfo_backend.repository.NotificacaoRepository;
 import com.palancawilson.geskitinfo_backend.repository.UtilizadorRepository;
 import com.palancawilson.geskitinfo_backend.service.ChegadaService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -48,22 +50,18 @@ public class NotificacaoController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> criar(@RequestBody Map<String, String> body) {
+    public ResponseEntity<Void> criar(@Valid @RequestBody NotificacaoRequest body) {
         Utilizador u = utilizadorAutenticado();
-        String mensagem = body.get("mensagem");
-        if (mensagem == null || mensagem.isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "E_VALIDACAO", "Mensagem obrigatória");
-        }
         Notificacao n = new Notificacao();
         n.setUtilizador(u);
-        n.setMensagem(mensagem.trim());
+        n.setMensagem(body.mensagem().trim());
         notificacaoRepository.save(n);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     /** Gera lembrete de chegada ao ISPTEC com base nos pedidos pendentes do utilizador. */
     @PostMapping("/chegada")
-    public Map<String, String> chegada(@RequestBody(required = false) ChegadaRequest req) {
+    public Map<String, String> chegada(@Valid @RequestBody(required = false) ChegadaRequest req) {
         return Map.of("mensagem", chegadaService.registarChegada());
     }
 

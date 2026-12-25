@@ -1,6 +1,7 @@
 package com.palancawilson.geskitinfo_backend.controller;
 
 import com.palancawilson.geskitinfo_backend.repository.UtilizadorRepository;
+import com.palancawilson.geskitinfo_backend.validation.ValidacaoCredenciais;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,6 +19,7 @@ public class VerificacaoEmailController {
 
     @GetMapping("/exists")
     public Map<String, Boolean> exists(@RequestParam String email) {
-        return Map.of("existe", repo.existsByEmailIgnoreCase(email));
+        String normalizado = ValidacaoCredenciais.validarEmail(email);
+        return Map.of("existe", repo.existsByEmailIgnoreCase(normalizado));
     }
 }
